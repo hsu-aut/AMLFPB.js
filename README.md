@@ -4,6 +4,8 @@ An [AutomationML Editor](https://www.automationml.org/) plugin that embeds the [
 
 This is research-quality software. APIs are not yet stable.
 
+For place/transition Petri nets (ISO/IEC 15909) there is a counterpart plugin and mapper: [AMLPetriNet](https://github.com/hsu-aut/AMLPetriNet).
+
 ![Plugin demo](docs/plugin-demo.gif)
 
 ## What it does
