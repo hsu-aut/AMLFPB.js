@@ -19,6 +19,11 @@
     </PackageReference>
     <PackageReference Include="Aml.Engine" Version="4.*" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.*" />
+    <!-- EditionGateTests build the plugin view (FpbPlugin extends PluginViewBase);
+         the versions are those of the plugin project. -->
+    <PackageReference Include="Aml.Editor.Plugin.Contract" Version="[4.3.0]" />
+    <PackageReference Include="Aml.Editor.API" Version="[2.3.0]" />
+    <PackageReference Include="Aml.Skins" Version="2.*" />
   </ItemGroup>
 
   <ItemGroup>
