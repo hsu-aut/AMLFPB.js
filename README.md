@@ -66,6 +66,18 @@ All in the **Process** menu of each tab; New Process and Import also in the empt
 
 The editor toolbar carries no commands of this plugin: the editor shows the toolbar of one plugin at a time, so with other plugins loaded they would appear in the wrong tab.
 
+## AutomationML editions
+
+The plugin works with AutomationML Edition 2. A line at the top of the FPB.js Viewer tab names the edition of the open document.
+
+| Edition | Line | What the plugin does |
+|---|---|---|
+| 2 (CAEX 3.0, `AutomationML 2.10`, `2.1` or `2.11`, or no entry) | `AutomationML Edition 2 (AutomationML 2.10)` | works as usual |
+| 1 (CAEX 2.15) | `AutomationML Edition 1 (CAEX 2.15)` | works as before; the line only names it |
+| any other, e.g. `AutomationML 3.0` | warning line: the document is written for another edition and the plugin leaves it alone | holds no document: no diagram tabs, New Process and Import are off, nothing is changed |
+
+Without an open document the line is hidden. The rule comes from the kit `aml-edition-check`; all documents enter the plugin through one method, `AttachDocument`.
+
 ## Architecture
 
 ```
