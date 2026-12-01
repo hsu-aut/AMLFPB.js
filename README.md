@@ -22,7 +22,7 @@ For place/transition Petri nets (ISO/IEC 15909) there is a counterpart plugin an
 
 - AutomationML Editor 6.4.0 or newer
 - Windows with WebView2 runtime installed
-- For building from source: .NET 8 SDK, Node.js 20+ and the FPB.JS repository next to this one (the plugin bundles FPB.js 2.1)
+- For building from source: .NET 8 SDK, Node.js 20+ and the FPB.JS repository next to this one (the plugin bundles FPB.js 2.2)
 
 ## Installation
 
