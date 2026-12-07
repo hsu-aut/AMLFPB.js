@@ -158,8 +158,17 @@ Settings are persisted in `%APPDATA%\AutomationMLEditor\FpbPlugin\settings.json`
 | `view_only` | `false` | The diagrams take no edits (the **View only** toggle in each tab's toolbar). |
 | `pending_age_warning_minutes` | `30` | Warns before applying a pending edit older than this. |
 | `disabled_validation_rules` | `[]` | List of VDI 3682 rule IDs to skip during validation. |
+| `library_aml_base` | (not set) | Where the AutomationML Base Libraries are; not set means the share of the AutomationML e.V. |
+| `library_object_references` | (not set) | Where the AutomationML ObjectReferences library is; not set means the share of the AutomationML e.V. |
+| `library_diagram_interchange` | (not set) | Where the OMG diagram interchange library is; not set means `https://aml.fpbjs.net/OMG_DD_AttributeTypeLib_v0.1.aml`. |
 
 The boolean toggles are exposed in the plugin's Diagnostics tab, `view_only` in each tab's toolbar. The numeric values are edited in the JSON file directly.
+
+### Libraries and IDs
+
+The FPD library builds on three libraries: the AutomationML Base Libraries, the AutomationML ObjectReferences library and the OMG diagram interchange library. A file the plugin creates refers to each by an ExternalReference whose path is where the AutomationML Editor can fetch it. **Libraries and IDs…** in the Diagnostics tab sets these locations, so the plugin keeps working with later versions of the libraries; only the path changes, the alias stays.
+
+For the open document the same dialog moves its library references to these locations, and writes the IDs of its FPD InstanceHierarchies without braces. Versions before 0.10.0 wrote IDs as `{guid}`; the AutomationML Editor writes them bare, and a `refObj` names its target bare, so its navigation found nothing. References in the file move along. Other files or tools that name the old IDs no longer find them, which is why the plugin does this only on request. Both changes are saved with the document in the editor.
 
 ### Language
 

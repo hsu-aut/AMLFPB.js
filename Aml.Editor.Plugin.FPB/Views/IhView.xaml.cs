@@ -505,10 +505,7 @@ public partial class IhView : UserControl, IDisposable
             // UpdateElement / AddConnection / RemoveOrphans / SetCharacteristics
             // / …) lands in the log as attempt + result lines. Lets us
             // reconstruct exactly what the mapper did during one update.
-            var mapperOptions = new MapperOptions
-            {
-                Trace = line => PluginLog.Debug($"[{_ihLabel}] mapper: {line}"),
-            };
+            var mapperOptions = _settings.MapperOptions(line => PluginLog.Debug($"[{_ihLabel}] mapper: {line}"));
 
             var swMapper = System.Diagnostics.Stopwatch.StartNew();
             var result = FpbJsonToCaex.UpdateInPlace(_doc, snapshot, _ih, mapperOptions);

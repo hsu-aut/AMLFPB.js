@@ -46,6 +46,55 @@ public sealed class PluginSettings
     /// </summary>
     [JsonPropertyName("validation_min_severity")]   public string ValidationMinSeverity { get; set; } = "Info";
 
+    /// <summary>
+    /// Where the libraries are fetched from, written as the Path of the
+    /// ExternalReferences. Null keeps the mapper's default, so a later default
+    /// reaches users who never chose one.
+    /// </summary>
+    [JsonPropertyName("library_aml_base")]            public string? LibraryAmlBase { get; set; }
+    [JsonPropertyName("library_object_references")]   public string? LibraryObjectReferences { get; set; }
+    [JsonPropertyName("library_diagram_interchange")] public string? LibraryDiagramInterchange { get; set; }
+
+    [JsonIgnore]
+    public FpbMapper.Conversion.LibraryLocations Libraries
+    {
+        get
+        {
+            var fallback = FpbMapper.Conversion.LibraryLocations.Default;
+            return new(
+                Chosen(LibraryAmlBase) ?? fallback.AmlBase,
+                Chosen(LibraryObjectReferences) ?? fallback.ObjectReferences,
+                Chosen(LibraryDiagramInterchange) ?? fallback.DiagramInterchange);
+        }
+    }
+
+    /// <summary>Keeps the locations; a default or empty one is kept as no choice.</summary>
+    public void SetLibraries(FpbMapper.Conversion.LibraryLocations locations)
+    {
+        var fallback = FpbMapper.Conversion.LibraryLocations.Default;
+        LibraryAmlBase = Choice(locations.AmlBase, fallback.AmlBase);
+        LibraryObjectReferences = Choice(locations.ObjectReferences, fallback.ObjectReferences);
+        LibraryDiagramInterchange = Choice(locations.DiagramInterchange, fallback.DiagramInterchange);
+    }
+
+    private static string? Chosen(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private static string? Choice(string? value, string fallback) =>
+        Chosen(value) is { } chosen && chosen != fallback ? chosen : null;
+
+    /// <summary>Options for the mapper: the chosen library locations and a trace.</summary>
+    public FpbMapper.Conversion.MapperOptions MapperOptions(Action<string>? trace) =>
+        new() { Libraries = Libraries, Trace = trace };
+
+    public string ToJson() => JsonSerializer.Serialize(this, _json);
+
+    /// <summary>The settings in <paramref name="json"/>; malformed JSON gives the defaults.</summary>
+    public static PluginSettings FromJson(string json)
+    {
+        try { return JsonSerializer.Deserialize<PluginSettings>(json, _json) ?? new PluginSettings(); }
+        catch { return new PluginSettings(); }
+    }
+
     // ── Persistence plumbing ────────────────────────────────────────────
 
     private static readonly object _gate = new();
@@ -72,9 +121,7 @@ public sealed class PluginSettings
             try
             {
                 if (!File.Exists(FilePath)) return new PluginSettings();
-                var json = File.ReadAllText(FilePath);
-                return JsonSerializer.Deserialize<PluginSettings>(json, _json)
-                       ?? new PluginSettings();
+                return FromJson(File.ReadAllText(FilePath));
             }
             catch
             {
@@ -91,7 +138,7 @@ public sealed class PluginSettings
             try
             {
                 Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-                File.WriteAllText(FilePath, JsonSerializer.Serialize(this, _json));
+                File.WriteAllText(FilePath, ToJson());
             }
             catch
             {

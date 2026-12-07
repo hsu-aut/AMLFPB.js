@@ -742,7 +742,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             var processName = string.IsNullOrWhiteSpace(dialog.Result) ? "NewProcess" : dialog.Result.Trim();
             var ihName = processName.Replace(" ", "_") + "_IH";
 
-            var newIh = FpbJsonToCaex.CreateEmptyFpdInstanceHierarchy(_currentDocument, ihName, processName);
+            var newIh = FpbJsonToCaex.CreateEmptyFpdInstanceHierarchy(_currentDocument, ihName, processName, _settings.MapperOptions(null));
             LogStatus($"Created empty InstanceHierarchy '{ihName}' with process '{processName}'. Press Ctrl+S to persist.");
 
             // The editor sometimes hot-swaps its CAEXDocument wrapper after our
@@ -792,7 +792,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
 
             if (_currentDocument != null)
             {
-                var importResult = FpbJsonToCaex.ImportInto(_currentDocument, jsonString);
+                var importResult = FpbJsonToCaex.ImportInto(_currentDocument, jsonString, _settings.MapperOptions(null));
                 LogStatus($"Imported '{Path.GetFileName(openDialog.FileName)}' as a new InstanceHierarchy. " +
                           "Press Ctrl+S in the editor to persist.");
                 foreach (var w in importResult.Warnings) PluginLog.Warn(w);
@@ -806,7 +806,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             }
             else
             {
-                var convertResult = FpbJsonToCaex.Convert(jsonString);
+                var convertResult = FpbJsonToCaex.Convert(jsonString, _settings.MapperOptions(null));
                 var saveDialog = new SaveFileDialog
                 {
                     Filter = "AutomationML (*.aml)|*.aml|" + L.T("All files") + " (*.*)|*.*",
@@ -971,6 +971,32 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             // Invalid input — revert displayed value to the persisted setting so
             // the user doesn't see e.g. "abc" linger in the box.
             SafetyThresholdInput.Text = _settings.UpdateSafetyThreshold.ToString();
+        }
+    }
+
+    private void LibrariesButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // the open document, unless the plugin leaves it alone (edition) or only shows it
+            var document = _settings.ViewOnly ? null : _currentDocument;
+            var dialog = new Views.LibrariesDialog(_settings.Libraries, document, () =>
+            {
+                // IDs changed: build the process views again; pending edits are kept
+                _lastFullyRebuilt = null;
+                if (_currentDocument != null) _ = RebuildTabsForDocumentAsync(_currentDocument);
+            })
+            { Owner = Window.GetWindow(this) };
+            if (dialog.ShowDialog() == true)
+            {
+                _settings.SetLibraries(dialog.Locations);
+                _settings.Save();
+                PluginLog.Info($"Library locations: {dialog.Locations.AmlBase} | {dialog.Locations.ObjectReferences} | {dialog.Locations.DiagramInterchange}");
+            }
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("The libraries dialog failed", ex);
         }
     }
 
