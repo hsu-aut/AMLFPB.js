@@ -57,12 +57,17 @@ public partial class LibrariesDialog : Window
 
     private void UpdateState()
     {
+        UpdateLocations();
+        UpdateBraces();
+    }
+
+    /// <summary>Cheap enough for every keystroke in a location field.</summary>
+    private void UpdateLocations()
+    {
         if (_document == null)
         {
             LocationsState.Text = L.T("No document is open that the plugin may change.");
-            BracesState.Text = "";
             ApplyLocationsButton.IsEnabled = false;
-            RemoveBracesButton.IsEnabled = false;
             return;
         }
         var other = DocumentHousekeeping.CountOtherLocations(_document, Effective());
@@ -70,6 +75,17 @@ public partial class LibrariesDialog : Window
             ? L.T("Its library references use these locations.")
             : L.T("{0} of its library references point elsewhere.", other);
         ApplyLocationsButton.IsEnabled = other > 0;
+    }
+
+    /// <summary>Goes through every object of the FPD hierarchies, so only on opening and after the button.</summary>
+    private void UpdateBraces()
+    {
+        if (_document == null)
+        {
+            BracesState.Text = "";
+            RemoveBracesButton.IsEnabled = false;
+            return;
+        }
         var braced = DocumentHousekeeping.CountBracedIds(_document);
         BracesState.Text = braced == 0
             ? L.T("No ID in its FPD InstanceHierarchies is written in braces.")
@@ -79,13 +95,13 @@ public partial class LibrariesDialog : Window
 
     private void Location_TextChanged(object sender, System.Windows.Controls.TextChangedEventArgs e)
     {
-        if (IsLoaded) UpdateState();
+        if (IsLoaded) UpdateLocations();
     }
 
     private void DefaultsButton_Click(object sender, RoutedEventArgs e)
     {
         Show(LibraryLocations.Default);
-        UpdateState();
+        UpdateLocations();
     }
 
     private void ApplyLocationsButton_Click(object sender, RoutedEventArgs e)
@@ -104,7 +120,7 @@ public partial class LibrariesDialog : Window
             PluginLog.Error("Moving the library references failed", ex);
             ResultText.Text = L.T("The library references could not be changed: {0}", ex.Message);
         }
-        UpdateState();
+        UpdateLocations();
     }
 
     private void RemoveBracesButton_Click(object sender, RoutedEventArgs e)
