@@ -17,8 +17,11 @@ public partial class LibrariesDialog : Window
     private readonly CAEXDocument? _document;
     private readonly Action _idsChanged;
 
-    /// <summary>The locations when the dialog closed with OK.</summary>
+    /// <summary>The locations when the dialog closed with OK, or the last ones the open document took.</summary>
     public LibraryLocations Locations { get; private set; }
+
+    /// <summary>The open document took locations; they are kept even when the dialog is cancelled.</summary>
+    public bool AppliedToDocument { get; private set; }
 
     /// <param name="document">The open document, or null when none can be changed.</param>
     /// <param name="idsChanged">Called after IDs changed, so the process views are built again.</param>
@@ -90,7 +93,9 @@ public partial class LibrariesDialog : Window
         if (_document == null) return;
         try
         {
-            var changed = DocumentHousekeeping.ApplyLibraries(_document, Effective());
+            Locations = Effective();
+            var changed = DocumentHousekeeping.ApplyLibraries(_document, Locations);
+            AppliedToDocument = true;
             PluginLog.Info($"Library references of the open document moved: {changed}.");
             ResultText.Text = L.T("{0} library references changed. Save the document in the editor to keep them.", changed);
         }

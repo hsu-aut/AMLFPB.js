@@ -81,6 +81,9 @@ public class LibrarySettingsTests
         var element = ih.InternalElement.First();
         element.ID = "{" + element.ID + "}";
         Assert.Equal(2, DocumentHousekeeping.CountBracedIds(doc));
+        // what the button cannot change is not counted
+        ih.InternalElement.Append("NotAGuid").ID = "{not-a-guid}";
+        Assert.Equal(2, DocumentHousekeeping.CountBracedIds(doc));
 
         DocumentHousekeeping.RemoveBraces(doc);
         Assert.Equal(0, DocumentHousekeeping.CountBracedIds(doc));

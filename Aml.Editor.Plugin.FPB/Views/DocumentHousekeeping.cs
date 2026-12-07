@@ -9,11 +9,8 @@ namespace Aml.Editor.Plugin.FPB.Views;
 
 public static class DocumentHousekeeping
 {
-    /// <summary>IDs in braces in the FPD instance hierarchies.</summary>
-    public static int CountBracedIds(CAEXDocument doc) =>
-        CaexToFpbJson.FindFpdInstanceHierarchies(doc)
-            .SelectMany(CaexIds.ObjectsOf)
-            .Count(o => o.ID is { Length: > 2 } id && id[0] == '{' && id[^1] == '}');
+    /// <summary>IDs in braces in the FPD instance hierarchies that <see cref="RemoveBraces"/> can write without.</summary>
+    public static int CountBracedIds(CAEXDocument doc) => CaexIds.CountRemovable(doc);
 
     /// <summary>Library references of the document whose Path differs from <paramref name="locations"/>.</summary>
     public static int CountOtherLocations(CAEXDocument doc, LibraryLocations locations) =>

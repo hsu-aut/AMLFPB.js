@@ -987,7 +987,8 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
                 if (_currentDocument != null) _ = RebuildTabsForDocumentAsync(_currentDocument);
             })
             { Owner = Window.GetWindow(this) };
-            if (dialog.ShowDialog() == true)
+            // the settings follow what the open document took, also on Cancel
+            if (dialog.ShowDialog() == true || dialog.AppliedToDocument)
             {
                 _settings.SetLibraries(dialog.Locations);
                 _settings.Save();
