@@ -71,9 +71,7 @@ public partial class LibrariesDialog : Window
             return;
         }
         var other = DocumentHousekeeping.CountOtherLocations(_document, Effective());
-        LocationsState.Text = other == 0
-            ? L.T("Its library references use these locations.")
-            : L.T("{0} of its library references point elsewhere.", other);
+        LocationsState.Text = DocumentHousekeeping.OtherLocationsText(other);
         ApplyLocationsButton.IsEnabled = other > 0;
     }
 
@@ -87,9 +85,7 @@ public partial class LibrariesDialog : Window
             return;
         }
         var braced = DocumentHousekeeping.CountBracedIds(_document);
-        BracesState.Text = braced == 0
-            ? L.T("No ID in its FPD InstanceHierarchies is written in braces.")
-            : L.T("{0} IDs in its FPD InstanceHierarchies are written in braces.", braced);
+        BracesState.Text = DocumentHousekeeping.BracedIdsText(braced);
         RemoveBracesButton.IsEnabled = braced > 0;
     }
 
@@ -113,7 +109,7 @@ public partial class LibrariesDialog : Window
             var changed = DocumentHousekeeping.ApplyLibraries(_document, Locations);
             AppliedToDocument = true;
             PluginLog.Info($"Library references of the open document moved: {changed}.");
-            ResultText.Text = L.T("{0} library references changed. Save the document in the editor to keep them.", changed);
+            ResultText.Text = DocumentHousekeeping.LocationsChangedText(changed);
         }
         catch (Exception ex)
         {
@@ -131,9 +127,7 @@ public partial class LibrariesDialog : Window
             var report = DocumentHousekeeping.RemoveBraces(_document);
             foreach (var warning in report.Warnings) PluginLog.Warn(warning);
             PluginLog.Info($"IDs written without braces: {report.Changed}, kept: {report.Warnings.Count}.");
-            ResultText.Text = report.Warnings.Count == 0
-                ? L.T("{0} IDs written without braces. Save the document in the editor to keep them.", report.Changed)
-                : L.T("{0} IDs written without braces, {1} kept because another object has the same ID without braces (see the log). Save the document in the editor to keep them.", report.Changed, report.Warnings.Count);
+            ResultText.Text = DocumentHousekeeping.IdsChangedText(report.Changed, report.Warnings.Count);
             if (report.Changed > 0) _idsChanged();
         }
         catch (Exception ex)

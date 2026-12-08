@@ -90,6 +90,35 @@ public class LibrarySettingsTests
     }
 
     [Fact]
+    public void The_counts_read_right_for_one_and_for_many()
+    {
+        var german = Aml.Editor.Plugin.FPB.Localization.L.German;
+        try
+        {
+            Aml.Editor.Plugin.FPB.Localization.L.German = false;
+            Assert.Equal("1 of its library references points elsewhere.", DocumentHousekeeping.OtherLocationsText(1));
+            Assert.Equal("2 of its library references point elsewhere.", DocumentHousekeeping.OtherLocationsText(2));
+            Assert.Equal("1 ID in its FPD InstanceHierarchies is written in braces.", DocumentHousekeeping.BracedIdsText(1));
+            Assert.StartsWith("1 library reference changed.", DocumentHousekeeping.LocationsChangedText(1));
+            Assert.StartsWith("1 ID written without braces.", DocumentHousekeeping.IdsChangedText(1, 0));
+
+            Aml.Editor.Plugin.FPB.Localization.L.German = true;
+            Assert.Equal("1 seiner Bibliotheksverweise zeigt woandershin.", DocumentHousekeeping.OtherLocationsText(1));
+            Assert.Equal("3 seiner Bibliotheksverweise zeigen woandershin.", DocumentHousekeeping.OtherLocationsText(3));
+            Assert.Equal("1 ID in seinen FPD-InstanceHierarchies steht in Klammern.", DocumentHousekeeping.BracedIdsText(1));
+            Assert.Equal("96 IDs in seinen FPD-InstanceHierarchies stehen in Klammern.", DocumentHousekeeping.BracedIdsText(96));
+            Assert.Equal("Keine ID in seinen FPD-InstanceHierarchies steht in Klammern.", DocumentHousekeeping.BracedIdsText(0));
+            Assert.StartsWith("1 Bibliotheksverweis geändert.", DocumentHousekeeping.LocationsChangedText(1));
+            Assert.StartsWith("1 ID ohne Klammern geschrieben.", DocumentHousekeeping.IdsChangedText(1, 0));
+            Assert.StartsWith("5 IDs ohne Klammern geschrieben, 1 blieb,", DocumentHousekeeping.IdsChangedText(5, 1));
+        }
+        finally
+        {
+            Aml.Editor.Plugin.FPB.Localization.L.German = german;
+        }
+    }
+
+    [Fact]
     public void Counts_the_references_that_point_elsewhere()
     {
         var doc = Document();

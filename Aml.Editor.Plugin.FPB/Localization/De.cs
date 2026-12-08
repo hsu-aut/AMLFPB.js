@@ -189,5 +189,10 @@ public static class De
         ["{0} IDs written without braces. Save the document in the editor to keep them."] = "{0} IDs ohne Klammern geschrieben. Speichere das Dokument im Editor, damit sie bleiben.",
         ["{0} IDs written without braces, {1} kept because another object has the same ID without braces (see the log). Save the document in the editor to keep them."] = "{0} IDs ohne Klammern geschrieben, {1} blieben, weil ein anderes Objekt dieselbe ID ohne Klammern hat (siehe Protokoll). Speichere das Dokument im Editor, damit sie bleiben.",
         ["The IDs could not be changed: {0}"] = "Die IDs ließen sich nicht ändern: {0}",
+        ["1 of its library references points elsewhere."] = "1 seiner Bibliotheksverweise zeigt woandershin.",
+        ["1 ID in its FPD InstanceHierarchies is written in braces."] = "1 ID in seinen FPD-InstanceHierarchies steht in Klammern.",
+        ["1 library reference changed. Save the document in the editor to keep it."] = "1 Bibliotheksverweis geändert. Speichere das Dokument im Editor, damit er bleibt.",
+        ["1 ID written without braces. Save the document in the editor to keep it."] = "1 ID ohne Klammern geschrieben. Speichere das Dokument im Editor, damit sie bleibt.",
+        ["{0} IDs written without braces, 1 kept because another object has the same ID without braces (see the log). Save the document in the editor to keep them."] = "{0} IDs ohne Klammern geschrieben, 1 blieb, weil ein anderes Objekt dieselbe ID ohne Klammern hat (siehe Protokoll). Speichere das Dokument im Editor, damit sie bleiben.",
     };
 }
