@@ -13,6 +13,7 @@ using Aml.Editor.Plugin.Contracts;
 using Aml.Editor.Plugin.WPFBase;
 using Aml.Editor.Plugin.FPB.Bridge;
 using Aml.Editor.Plugin.FPB.Diagnostics;
+using Aml.Editor.Plugin.FPB.Editions;
 using Aml.Editor.Plugin.FPB.Views;
 using Aml.Engine.CAEX;
 using FpbMapper.Conversion;
@@ -23,6 +24,13 @@ namespace Aml.Editor.Plugin.FPB;
 public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocumentLoad, INotifyAMLDocumentSaved, ISupportsSelection
 {
     private CAEXDocument? _currentDocument;
+
+    /// <summary>The AutomationML edition of the document the editor has open; null without one.</summary>
+    private AmlEditionInfo? _edition;
+
+    // The document of another edition the plugin has left alone, so a selection
+    // in it does not log and tear down again each time.
+    private CAEXDocument? _refusedDocument;
     private string? _currentFilePath;
     private CAEXDocument? _lastPushedDocument;
 
@@ -160,6 +168,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             }
             catch (Exception ex) { PluginLog.Error("ApiCompatCheck (Loaded) threw", ex); }
             UpdateCompatibilityBanner();
+            UpdateEditionLine();
 
             // Re-subscribe to the diagnostics stream — Unloaded detaches us
             // (and undock/redock fires both Unloaded and Loaded on the same view).
@@ -268,13 +277,15 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
                 PluginLog.Debug($"ChangeSelectedObject: selection from another document ignored ({DescribeDoc(doc)}).");
                 return;
             }
-            _currentDocument = doc;
+            AttachDocument(doc);
+            if (_currentDocument == null) return;   // another edition: left alone
             _lastPushedDocument = doc;
             _ = RebuildTabsForDocumentAsync(doc);
         }
         else if (doc != null)
         {
-            _currentDocument = doc;
+            AttachDocument(doc);
+            if (_currentDocument == null) return;
             try { if (selectedObject != null) FollowEditorSelection(selectedObject); }
             catch (Exception ex) { PluginLog.Error("Following the selection of the AML tree failed", ex); }
         }
@@ -327,7 +338,8 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
                 if (_currentDocument != null) return; // double-check after the async reflection call.
 
                 PluginLog.Info("Discovered an already-open AML document on mount — binding viewer.");
-                _currentDocument = doc;
+                AttachDocument(doc);
+                if (_currentDocument == null) return;   // another edition: left alone
                 _lastPushedDocument = doc;
                 _ = RebuildTabsForDocumentAsync(doc);
             }), System.Windows.Threading.DispatcherPriority.Background);
@@ -343,7 +355,8 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
     {
         PluginLog.Debug($"DocumentLoaded: doc={DescribeDoc(document)} lastPushed={DescribeDoc(_lastPushedDocument)} sameRef={ReferenceEquals(document, _lastPushedDocument)}");
         if (document == null) { DocumentUnLoaded(); return; }
-        _currentDocument = document;
+        AttachDocument(document);
+        if (_currentDocument == null) return;   // another edition: left alone
         if (!ReferenceEquals(document, _lastPushedDocument))
         {
             _lastPushedDocument = document;
@@ -392,7 +405,61 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
         _currentFilePath = null;
         _lastPushedDocument = null;
         _lastFullyRebuilt = null;
+        _refusedDocument = null;
+        _edition = null;
+        UpdateEditionLine();
         System.Windows.Input.CommandManager.InvalidateRequerySuggested();
+    }
+
+    /// <summary>
+    /// The one way a document enters the plugin: DocumentLoaded, the selection of the
+    /// AML tree and the lookup on mount all call this. Only AutomationML Edition 2 is
+    /// worked with, and Edition 1 as before; a document of another edition is left
+    /// alone, as if none were open: no reference is kept, so every command that needs
+    /// a document is off, and whatever ran on the previous document is stopped.
+    /// </summary>
+    private void AttachDocument(CAEXDocument document)
+    {
+        var edition = AmlEditions.Of(document);
+        if (edition.Edition == AmlEdition.Other)
+        {
+            if (ReferenceEquals(document, _refusedDocument)) return;
+            // Stops what runs on the previous document: tabs, pending changes, rebuilds.
+            DocumentUnLoaded();
+            _edition = edition;
+            _refusedDocument = document;
+            PluginLog.Warn($"The open document is written for {edition.Describe()}; AMLFPBjs works with AutomationML Edition 2 only and leaves it alone.");
+            NoIhPlaceholder.Visibility = Visibility.Visible;
+            UpdateEditionLine();
+            return;
+        }
+        _refusedDocument = null;
+        _edition = edition;
+        _currentDocument = document;
+        UpdateEditionLine();
+    }
+
+    /// <summary>The line at the top of the view (EditionBand, EditionText in the XAML).</summary>
+    private void UpdateEditionLine()
+    {
+        if (EditionBand == null || EditionText == null) return;
+        var e = _edition;
+        EditionBand.Visibility = e == null ? Visibility.Collapsed : Visibility.Visible;
+        if (e == null) return;
+        var other = e.Edition == AmlEdition.Other;
+        var name = e.Standard ?? "CAEX " + e.CaexVersion;
+        EditionText.Text = e.Edition switch
+        {
+            AmlEdition.Edition2 => L.T("AutomationML Edition 2 ({0})", name),
+            AmlEdition.Edition1 => L.T("AutomationML Edition 1 (CAEX {0})", e.CaexVersion),
+            _ => L.T("This document is written for {0}. AMLFPBjs works with AutomationML Edition 2 (CAEX 3.0, AutomationML 2.10) only and leaves it alone.", name),
+        };
+        EditionBand.Background = other
+            ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xFF, 0xF4, 0xCE))
+            : System.Windows.Media.Brushes.Transparent;
+        if (other) EditionText.Foreground = System.Windows.Media.Brushes.Black;
+        else EditionText.SetResourceReference(TextBlock.ForegroundProperty, "MahApps.Brushes.Gray2");
+        EditionText.FontSize = other ? 12 : 11;
     }
 
     /// <summary>
@@ -675,7 +742,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             var processName = string.IsNullOrWhiteSpace(dialog.Result) ? "NewProcess" : dialog.Result.Trim();
             var ihName = processName.Replace(" ", "_") + "_IH";
 
-            var newIh = FpbJsonToCaex.CreateEmptyFpdInstanceHierarchy(_currentDocument, ihName, processName);
+            var newIh = FpbJsonToCaex.CreateEmptyFpdInstanceHierarchy(_currentDocument, ihName, processName, _settings.MapperOptions(null));
             LogStatus($"Created empty InstanceHierarchy '{ihName}' with process '{processName}'. Press Ctrl+S to persist.");
 
             // The editor sometimes hot-swaps its CAEXDocument wrapper after our
@@ -725,7 +792,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
 
             if (_currentDocument != null)
             {
-                var importResult = FpbJsonToCaex.ImportInto(_currentDocument, jsonString);
+                var importResult = FpbJsonToCaex.ImportInto(_currentDocument, jsonString, _settings.MapperOptions(null));
                 LogStatus($"Imported '{Path.GetFileName(openDialog.FileName)}' as a new InstanceHierarchy. " +
                           "Press Ctrl+S in the editor to persist.");
                 foreach (var w in importResult.Warnings) PluginLog.Warn(w);
@@ -739,7 +806,7 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             }
             else
             {
-                var convertResult = FpbJsonToCaex.Convert(jsonString);
+                var convertResult = FpbJsonToCaex.Convert(jsonString, _settings.MapperOptions(null));
                 var saveDialog = new SaveFileDialog
                 {
                     Filter = "AutomationML (*.aml)|*.aml|" + L.T("All files") + " (*.*)|*.*",
@@ -904,6 +971,33 @@ public partial class FpbPlugin : PluginViewBase, ISupportsThemes, INotifyAMLDocu
             // Invalid input — revert displayed value to the persisted setting so
             // the user doesn't see e.g. "abc" linger in the box.
             SafetyThresholdInput.Text = _settings.UpdateSafetyThreshold.ToString();
+        }
+    }
+
+    private void LibrariesButton_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            // the open document, unless the plugin leaves it alone (edition) or only shows it
+            var document = _settings.ViewOnly ? null : _currentDocument;
+            var dialog = new Views.LibrariesDialog(_settings.Libraries, document, () =>
+            {
+                // IDs changed: build the process views again; pending edits are kept
+                _lastFullyRebuilt = null;
+                if (_currentDocument != null) _ = RebuildTabsForDocumentAsync(_currentDocument);
+            })
+            { Owner = Window.GetWindow(this) };
+            // the settings follow what the open document took, also on Cancel
+            if (dialog.ShowDialog() == true || dialog.AppliedToDocument)
+            {
+                _settings.SetLibraries(dialog.Locations);
+                _settings.Save();
+                PluginLog.Info($"Library locations: {dialog.Locations.AmlBase} | {dialog.Locations.ObjectReferences} | {dialog.Locations.DiagramInterchange}");
+            }
+        }
+        catch (Exception ex)
+        {
+            PluginLog.Error("The libraries dialog failed", ex);
         }
     }
 

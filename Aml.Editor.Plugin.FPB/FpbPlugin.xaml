@@ -21,6 +21,18 @@
                 <TextBlock Text="{l:T 'FPB.js Viewer'}" FontSize="12"/>
             </TabItem.Header>
             <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <!-- The AutomationML edition of the open document (aml-edition-check) -->
+                <Border x:Name="EditionBand" Grid.Row="0" Visibility="Collapsed" Padding="8,2,8,3"
+                        BorderThickness="0,0,0,1"
+                        BorderBrush="{DynamicResource MahApps.Brushes.Gray7}">
+                    <TextBlock x:Name="EditionText" TextWrapping="Wrap" FontSize="11"
+                               Foreground="{DynamicResource MahApps.Brushes.Gray2}"/>
+                </Border>
+                <Grid Grid.Row="1">
                 <!-- Let the editor's Aml.Skins theme own the appearance — no custom
                      TabControl style here. Tab headers are plain strings so the
                      skin's TabItem template applies cleanly. -->
@@ -49,6 +61,7 @@
                         </StackPanel>
                     </StackPanel>
                 </Border>
+                </Grid>
             </Grid>
         </TabItem>
 
@@ -123,6 +136,12 @@
                                    Margin="2,0,12,0"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
+                        <Button x:Name="LibrariesButton"
+                                Content="{l:T 'Libraries and IDs…'}"
+                                Padding="8,2"
+                                Margin="0,0,8,0"
+                                ToolTip="{l:T 'Where the libraries are, and the IDs of the open document.'}"
+                                Click="LibrariesButton_Click"/>
                         <Button x:Name="OpenLogFolderButton"
                                 Content="{l:T 'Open log folder'}"
                                 Padding="8,2"

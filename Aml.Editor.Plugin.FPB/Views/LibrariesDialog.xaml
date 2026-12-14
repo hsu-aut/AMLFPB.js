@@ -1,0 +1,43 @@
+<Window
+    x:Class="Aml.Editor.Plugin.FPB.Views.LibrariesDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:l="clr-namespace:Aml.Editor.Plugin.FPB.Localization"
+    Title="{l:T 'Libraries and IDs'}"
+    Width="620"
+    SizeToContent="Height"
+    WindowStartupLocation="CenterOwner"
+    ResizeMode="NoResize"
+    ShowInTaskbar="False">
+    <StackPanel Margin="12">
+        <TextBlock TextWrapping="Wrap" Margin="0,0,0,10"
+                   Text="{l:T 'Where the AutomationML Editor finds the libraries the FPD library builds on. Files and processes the plugin creates refer to these locations.'}"/>
+
+        <TextBlock Text="{l:T 'AutomationML Base Libraries'}" Margin="0,0,0,2"/>
+        <TextBox x:Name="AmlBaseBox" Padding="3" TextChanged="Location_TextChanged" Margin="0,0,0,8"/>
+        <TextBlock Text="{l:T 'AutomationML ObjectReferences library'}" Margin="0,0,0,2"/>
+        <TextBox x:Name="ObjectReferencesBox" Padding="3" TextChanged="Location_TextChanged" Margin="0,0,0,8"/>
+        <TextBlock Text="{l:T 'OMG Diagram Interchange library'}" Margin="0,0,0,2"/>
+        <TextBox x:Name="DiagramInterchangeBox" Padding="3" TextChanged="Location_TextChanged" Margin="0,0,0,8"/>
+        <Button x:Name="DefaultsButton" HorizontalAlignment="Left" Padding="8,2"
+                Content="{l:T 'Default locations'}" Click="DefaultsButton_Click"/>
+
+        <Separator Margin="0,12"/>
+
+        <TextBlock Text="{l:T 'Open document'}" FontWeight="SemiBold" Margin="0,0,0,6"/>
+        <TextBlock x:Name="LocationsState" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <Button x:Name="ApplyLocationsButton" HorizontalAlignment="Left" Padding="8,2" Margin="0,0,0,10"
+                Content="{l:T 'Use these locations in the open document'}" Click="ApplyLocationsButton_Click"/>
+        <TextBlock x:Name="BracesState" TextWrapping="Wrap" Margin="0,0,0,4"/>
+        <Button x:Name="RemoveBracesButton" HorizontalAlignment="Left" Padding="8,2"
+                Content="{l:T 'Write IDs without braces'}" Click="RemoveBracesButton_Click"
+                ToolTip="{l:T 'For files of older versions of the plugin. References in the file move along; other files or tools that name the old IDs no longer find them.'}"/>
+        <TextBlock x:Name="ResultText" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Foreground="{DynamicResource MahApps.Brushes.Gray2}"/>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0">
+            <Button Content="{l:T 'Cancel'}" Width="80" Height="26" IsCancel="True" Margin="0,0,6,0"/>
+            <Button Content="{l:T 'OK'}" Width="80" Height="26" IsDefault="True" Click="Ok_Click"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
